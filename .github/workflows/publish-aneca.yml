@@ -36,7 +36,7 @@ jobs:
                   with urllib.request.urlopen(request, timeout=120) as response:
                       data = response.read()
               if path.endswith(".html"):
-                  data = re.sub(rb"<script\\b[^>]*>.*?</script\\s*>", lambda m: m.group(0) if re.search(rb"""src=[\x27\x22]/script\\.js[\x27\x22]""", m.group(0)) else b"", data, flags=re.I | re.S)
+                  data = re.sub(rb"<script\b[^>]*>.*?</script\s*>", lambda m: m.group(0) if re.search(rb"""src=[\x27\x22]/script\.js[\x27\x22]""", m.group(0)) else b"", data, flags=re.I | re.S)
               if path in hashes and hashlib.sha256(data).hexdigest() != hashes[path]:
                   raise RuntimeError("Material checksum mismatch: " + path)
               if path == "index.html" and (b"Publicaciones cient" not in data or b"Aprender el deporte" not in data):
