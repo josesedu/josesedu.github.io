@@ -2,8 +2,7 @@ name: Publish complete ANECA website
 on:
   workflow_dispatch:
   push:
-    paths:
-      - '.github/workflows/publish-aneca.yml'
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -66,6 +65,22 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Wait for the previous branch publisher to finish
+        shell: python
+        run: |
+          import json, os, time, urllib.request
+          url = "https://api.github.com/repos/josesedu/josesedu.github.io/actions/runs?head_sha=" + os.environ["GITHUB_SHA"]
+          for attempt in range(60):
+              request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "ANECA-Pages-Publisher"})
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  runs = json.load(response)["workflow_runs"]
+              pending = [r for r in runs if r.get("path", "").startswith("dynamic/pages/") and r["status"] != "completed"]
+              if not pending:
+                  print("Previous branch publication has finished")
+                  break
+              time.sleep(5)
+          else:
+              raise RuntimeError("Previous branch publication did not finish")
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
